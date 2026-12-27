@@ -38,21 +38,24 @@ Voltaje pico a pico, onda senoidal ideal con cursor y captura, y pestaña SCADA.
 
 ## Datos que debe enviar el ESP32
 
-- `potenciometro`: 0 a 100 (necesario para el modo Manual real).
+- `pot_foco` y `pot_ventilador`: 0 a 100 (modo Manual).
 - `voltaje_pp`: opcional. Si falta, se calcula `2 × √2 × voltaje` (senoidal ideal).
 
-Hay que guardar ambas columnas en D1 y devolverlas en `/api/ultima`.
+Hay que guardar esas columnas en D1 y devolverlas en `/api/ultima`.
 
 ## Control físico
 
 El dashboard no envía órdenes al hardware. La lógica debe estar en el firmware:
 
 ```cpp
-// Automático: pico -> foco 50 %, caída -> ventilador 50 %
+// Automático: pico -> foco 50 %, caída -> ventilador 100 %
 int foco = voltaje > 115 ? 50 : 0;
-int ventilador = voltaje < 105 ? 50 : 0;
-// Manual: ambos siguen el potenciómetro (ADC de 12 bits)
-if (manual) foco = ventilador = map(analogRead(34), 0, 4095, 0, 100);
+int ventilador = voltaje < 105 ? 100 : 0;
+// Manual: un potenciómetro por equipo (ADC de 12 bits; ajusta los pines)
+if (manual) {
+  foco = map(analogRead(34), 0, 4095, 0, 100);
+  ventilador = map(analogRead(35), 0, 4095, 0, 100);
+}
 ```
 
 Para regular cargas de corriente alterna se necesita un dimmer aislado adecuado (con detección de cruce por cero); no conectes la red eléctrica directamente al ESP32.

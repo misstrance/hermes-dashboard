@@ -161,7 +161,9 @@ function normalize(row) {
     pf: row.factor_potencia,
     frequency: row.frecuencia,
     vpp: row.voltaje_pp,
-    pot: row.potenciometro
+    pot: row.potenciometro,
+    potF: row.pot_foco,
+    potV: row.pot_ventilador
   };
 }
 async function liveTick() {

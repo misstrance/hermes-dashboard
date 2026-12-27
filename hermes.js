@@ -3,7 +3,8 @@
   const el = id => document.getElementById(id);
   const PK = Math.SQRT2;
   let live = null, source = "demo", frozen = null, cursor = null;
-  let mode = "auto", evento = null, sim = null, simTimer = null;
+  let mode = "auto", evento = null, open = null;
+  const level = { foco: 0, fan: 0 }, lastPot = { foco: null, fan: null }, out = { foco: 0, fan: 0 };
   const num = x => x === null || x === undefined || x === "" || !Number.isFinite(Number(x)) ? null : Number(x);
   const show = (x, unit, d = 2) => x === null ? "—" : `${x.toFixed(d)} ${unit}`;
   const load = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
@@ -12,7 +13,7 @@
   function measure(r) {
     const vrms = r ? num(r.voltage) : null;
     if (vrms === null) return null;
-    return { vrms, vpp: num(r.vpp) ?? 2 * PK * vrms, irms: num(r.current), f: num(r.frequency) || 60, pot: num(r.pot), at: new Date() };
+    return { vrms, vpp: num(r.vpp) ?? 2 * PK * vrms, irms: num(r.current), f: num(r.frequency) || 60, power: num(r.power), energy: num(r.energy), pf: num(r.pf), fr: num(r.frequency), potF: num(r.potF ?? r.pot), potV: num(r.potV ?? r.pot), at: new Date() };
   }
 
   // Registro de Vpp (separado para datos demo y reales)
@@ -25,6 +26,11 @@
     }
     el("m-vpp").textContent = show(live ? live.vpp : null, "V", 1);
     el("vpp-store").textContent = s ? `Máx ${s.max.toFixed(1)} V, mín ${s.min.toFixed(1)} V` : "Sin registros";
+  }
+
+  function cards() {
+    el("m-vpk").textContent = show(live ? live.vpp / 2 : null, "V", 1);
+    el("m-freq").textContent = show(live ? live.f : null, "Hz");
   }
 
   // Forma de onda: 3 ciclos de v(t) = Vpico · sen(2πft)
@@ -76,16 +82,37 @@
     lines.forEach((s, i) => g.fillText(s, bx + 10, T + 22 + i * 16));
   }
 
-  function device(k, pct, on, text) {
-    el("dev-" + k).classList.toggle("on", on);
-    el(k + "-pct").textContent = pct + " %";
-    el(k + "-bar").firstElementChild.style.width = pct + "%";
-    el(k + "-bar").setAttribute("aria-valuenow", pct);
-    el(k + "-label").textContent = text;
+  // Componentes del diagrama: [id, nombre, x, y]
+  const NODES = [["red","Red eléctrica",820,150],["sw","Interruptor",630,150],["piloto","Piloto",535,55],["toma","Tomacorriente",440,150],["tc","TC",150,270],["pzem","PZEM-004T",150,420],["esp","ESP32",450,350],["potV","Pot Ventilador",340,500],["potF","Pot Foco",570,500],["fan","Ventilador",760,290],["foco","Foco",760,440]];
+  const WIRES = [["M755 150H695M565 150H505M535 85V150M375 150H150V240M150 300V390"],["M215 420H320V350H385"],["M515 320H650V290H695"],["M515 380H640V440H695"],["M340 470V440H420V395","potV"],["M570 470V440H480V395","potF"]];
+  el("diagram").innerHTML = WIRES.map(([d, id]) => `<path class="wire" ${id ? `id="w-${id}"` : ""} d="${d}"/>`).join("") +
+    NODES.map(([id, name, x, y]) => `<g class="node" id="n-${id}" data-c="${id}" tabindex="0" role="button" aria-label="${name}"><rect x="${x - 65}" y="${y - 30}" width="130" height="60" rx="10"/><text x="${x}" y="${y - 5}">${name}</text><text class="st" x="${x}" y="${y + 16}"></text></g>`).join("");
+
+  const pctText = p => p === 0 ? "Apagado" : `Encendido al ${p} %`;
+  const modeName = () => mode === "auto" ? "Automático" : "Manual";
+  const volts = () => source === "real" && live ? live.vrms : null; // nunca datos de demostración
+
+  function info(id) {
+    const on = volts() !== null, v = volts(), r = on ? live : {};
+    const power = on && v > 0 ? "Encendido" : "Sin lectura";
+    const alert = evento === "pico" ? "Alerta de sobretensión" : evento === "caida" ? "Alerta de subtensión" : on ? "Funcionando normal" : "Sin datos en tiempo real";
+    const val = (x, u, d) => show(x ?? null, u, d);
+    const device = k => [["Estado", pctText(out[k])], ["Modo", modeName()], ["Condición", k === "foco" ? (out.foco && el("foco-alarm").hidden === false ? "Alerta de sobretensión" : "Funcionando normal") : (el("fan-alarm").hidden ? "Funcionando normal" : "Alerta de subtensión")]];
+    if (id === "foco" || id === "fan") return device(id);
+    if (id === "potF" || id === "potV") return [["Nivel", level[id === "potF" ? "foco" : "fan"] + " %"], ["Lectura física", r[id] === null || r[id] === undefined ? "No disponible" : r[id] + " %"]];
+    if (id === "pzem") return [["Voltaje", val(r.vrms, "V")], ["Corriente", val(r.irms, "A", 3)], ["Potencia", val(r.power, "W", 1)], ["Energía", val(r.energy, "kWh", 3)], ["Frecuencia", val(r.fr, "Hz")], ["Factor de potencia", val(r.pf, "")]];
+    if (id === "esp") return [["Estado", on ? "Encendido" : "Apagado o sin conexión"], ["Modo", modeName()], ["Sistema", alert]];
+    if (id === "tc") return [["Estado", on ? "Midiendo" : "Sin lectura"], ["Corriente", val(r.irms, "A", 3)]];
+    return [["Estado (según el voltaje medido)", power], ["Voltaje", val(v, "V")], ["Sistema", alert]];
+  }
+
+  function alarm(k, active, detail) {
+    el(k + "-alarm").hidden = !active;
+    el(k + "-alarm").querySelector("span").textContent = detail;
   }
 
   function scada() {
-    const v = sim ?? (live ? live.vrms : null);
+    const v = volts();
     const high = Number(el("limit-high").value), low = Number(el("limit-low").value);
     // Histéresis de 1 V para que no parpadee cerca del límite
     if (v === null) evento = null;
@@ -93,37 +120,73 @@
     else if (v < low || (evento === "caida" && v < low + 1)) evento = "caida";
     else evento = null;
 
+    const manual = mode === "manual";
+    if (manual) for (const [k, field] of [["foco", "potF"], ["fan", "potV"]]) {
+      // Manda el último cambio entre dashboard y potenciómetro físico
+      const pot = v === null ? null : live[field];
+      if (pot !== null && (lastPot[k] === null || Math.abs(pot - lastPot[k]) >= 2)) {
+        lastPot[k] = pot;
+        level[k] = Math.round(Math.min(100, Math.max(0, pot)));
+      }
+    }
+    out.foco = manual ? level.foco : evento === "pico" ? 50 : 0;
+    out.fan = manual ? level.fan : evento === "caida" ? 100 : 0;
+
+    for (const k of ["foco", "fan"]) {
+      const p = out[k], input = el(k + "-level");
+      el("dev-" + k).classList.toggle("on", p > 0);
+      el(k + "-pct").textContent = p + " %";
+      el(k + "-label").textContent = pctText(p);
+      input.value = p;
+      input.disabled = !manual;
+      input.style.setProperty("--p", p + "%");
+    }
+    el("dev-fan").style.setProperty("--speed", 70 / Math.max(1, out.fan) + "s");
+    const real = v === null ? "" : ` Voltaje real: ${v.toFixed(1)} V.`;
+    alarm("foco", evento === "pico" || (manual && out.foco === 50), evento === "pico" ? real : "Activada por nivel manual (50 %)." + real);
+    alarm("fan", evento === "caida" || (manual && out.fan === 100), evento === "caida" ? real : "Activada por nivel manual (100 %)." + real);
+
     el("scada-v").textContent = show(v, "V");
-    el("scada-event").textContent = (sim !== null ? "Simulación: " : "") + (v === null ? "Sin datos" : evento === "pico" ? "Pico de voltaje" : evento === "caida" ? "Caída de voltaje" : "Voltaje normal");
-    el("scada-event").className = "pill " + (evento ? "warning" : "online");
+    el("scada-event").textContent = v === null ? "Sin datos en tiempo real" : evento === "pico" ? "Pico de voltaje" : evento === "caida" ? "Caída de voltaje" : "Voltaje normal";
+    el("scada-event").className = "pill " + (evento || v === null ? "warning" : "online");
     ["auto", "manual"].forEach(m => {
       el("mode-" + m).classList.toggle("selected", mode === m);
       el("mode-" + m).setAttribute("aria-pressed", mode === m);
     });
-    el("auto-box").hidden = mode !== "auto";
-    el("manual-box").hidden = mode !== "manual";
+    diagram();
+    modal();
+  }
 
-    if (mode === "auto") {
-      const f = evento === "pico", a = evento === "caida";
-      device("foco", 50, f, f ? "Foco encendido al 50 %: media intensidad por pico de voltaje." : "En espera: se encenderá al 50 % si hay un pico.");
-      device("fan", 50, a, a ? "Ventilador encendido al 50 %: media velocidad por caída de voltaje." : "En espera: girará al 50 % si hay una caída.");
-    } else {
-      const real = live && live.pot !== null;
-      if (real) el("pot").value = live.pot;
-      el("pot").disabled = source === "real";
-      const none = source === "real" && !real;
-      const p = none ? 0 : Math.round(Number(el("pot").value));
-      el("pot-out").textContent = none ? "—" : p + " %";
-      el("pot-source").textContent = real ? "Lectura del potenciómetro físico." : none ? "La API todavía no envía el campo potenciometro." : "Simulado: mueve el control para probar.";
-      const half = p === 50;
-      device("foco", p, p > 0, p === 0 ? "Foco apagado." : half ? "Foco al 50 %: iluminación a media intensidad." : `Foco encendido al ${p} % de intensidad.`);
-      device("fan", p, p > 0, p === 0 ? "Ventilador apagado." : half ? "Ventilador al 50 %: girando a media velocidad." : `Ventilador girando al ${p} % de velocidad.`);
+  function diagram() {
+    const v = volts(), power = v !== null && v > 0;
+    for (const [id] of NODES) {
+      let text = power ? "Encendido" : "Sin lectura", on = power;
+      if (id === "esp") { on = v !== null; text = on ? "Encendido" : "Apagado"; }
+      if (id === "foco" || id === "fan") { on = out[id] > 0; text = pctText(out[id]); }
+      if (id === "potF" || id === "potV") { on = true; text = level[id === "potF" ? "foco" : "fan"] + " %"; }
+      const node = el("n-" + id);
+      node.classList.toggle("on", on);
+      node.classList.toggle("alert", (id === "foco" && !el("foco-alarm").hidden) || (id === "fan" && !el("fan-alarm").hidden) || (id === "esp" && evento !== null));
+      node.querySelector(".st").textContent = text;
     }
-    el("dev-fan").style.setProperty("--speed", (70 / Math.max(1, parseInt(el("fan-pct").textContent))) + "s");
+    for (const id of ["potF", "potV"]) for (const part of ["n-", "w-"]) el(part + id).style.display = mode === "manual" ? "" : "none";
+  }
+
+  const key = id => id === "foco" || id === "potF" ? "foco" : id === "fan" || id === "potV" ? "fan" : null;
+
+  function modal() {
+    if (!open) return;
+    el("modal-title").textContent = NODES.find(n => n[0] === open)[1];
+    el("modal-data").innerHTML = info(open).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("");
+    el("modal-modes").hidden = !["esp", "foco", "fan"].includes(open);
+    el("modal-modes").querySelectorAll("button").forEach(b => b.classList.toggle("selected", b.dataset.mode === mode));
+    const k = key(open), slider = el("modal-level");
+    el("modal-slider-box").hidden = !(k && mode === "manual");
+    if (k) { slider.value = level[k]; slider.style.setProperty("--p", level[k] + "%"); el("modal-out").textContent = level[k] + " %"; }
   }
 
   window.hermes = {
-    update(reading, from) { source = from; live = measure(reading); vppStore(); drawWave(); scada(); }
+    update(reading, from) { source = from; live = measure(reading); vppStore(); cards(); drawWave(); scada(); }
   };
 
   el("vpp-reset").onclick = () => { try { localStorage.removeItem("hermes_vpp_" + source); } catch {} vppStore(); };
@@ -151,14 +214,26 @@
     a.click();
     URL.revokeObjectURL(a.href);
   };
-  ["auto", "manual"].forEach(m => el("mode-" + m).onclick = () => { mode = m; scada(); });
+  const setMode = m => { mode = m; lastPot.foco = lastPot.fan = null; scada(); };
+  ["auto", "manual"].forEach(m => el("mode-" + m).onclick = () => setMode(m));
+  el("modal-modes").querySelectorAll("button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+  const setLevel = (k, value) => { level[k] = Number(value); scada(); };
+  ["foco", "fan"].forEach(k => el(k + "-level").oninput = e => setLevel(k, e.target.value));
+  el("modal-level").oninput = e => setLevel(key(open), e.target.value);
+  const openNode = e => {
+    const node = e.target.closest(".node");
+    if (!node || (e.type === "keydown" && !["Enter", " "].includes(e.key))) return;
+    e.preventDefault();
+    open = node.dataset.c;
+    modal();
+    el("modal").showModal();
+  };
+  el("diagram").onclick = el("diagram").onkeydown = openNode;
+  el("modal-close").onclick = () => el("modal").close();
+  el("modal").onclose = () => { open = null; };
   ["limit-high", "limit-low"].forEach(id => {
     el(id).value = load("hermes_" + id) ?? el(id).value;
     el(id).onchange = () => { save("hermes_" + id, el(id).value); scada(); };
   });
-  el("pot").oninput = scada;
-  const simulate = v => { sim = v; evento = null; scada(); clearTimeout(simTimer); simTimer = setTimeout(() => { sim = null; scada(); }, 6000); };
-  el("sim-high").onclick = () => simulate(Number(el("limit-high").value) + 4);
-  el("sim-low").onclick = () => simulate(Number(el("limit-low").value) - 4);
   scada();
 })();
