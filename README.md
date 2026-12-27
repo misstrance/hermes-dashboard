@@ -1,10 +1,10 @@
-# JARVIS Dashboard
+# HERMES Dashboard v1.1
 
 Interfaz web de monitoreo eléctrico para ESP32 + PZEM-004T.
 
 ## Publicación
 
-Sube `index.html`, `styles.css`, `app.js` y `README.md` a la raíz de tu repositorio GitHub y activa GitHub Pages desde `Settings > Pages`.
+Sube `index.html`, `styles.css`, `app.js`, `hermes.js` y `README.md` a la raíz de tu repositorio GitHub y activa GitHub Pages desde `Settings > Pages`.
 
 ## Conexión con Cloudflare
 
@@ -27,3 +27,32 @@ La API devuelve los nombres de columnas de D1: `fecha_hora`, `voltaje`, `corrien
 ## Importante sobre la forma de onda
 
 El PZEM-004T entrega magnitudes eléctricas calculadas, pero no proporciona una serie de muestras instantáneas para reconstruir la forma de onda. La captura real requiere un circuito de adquisición aislado y un firmware de muestreo específico. La gráfica ilustrativa no debe interpretarse como una medición real.
+
+## Novedades de la v1.1
+
+Voltaje pico a pico, onda senoidal ideal con cursor y captura, y pestaña SCADA.
+
+## Publicación automática
+
+`.github/workflows/deploy.yml` publica en GitHub Pages con cada push a `main`. En `Settings > Pages > Source` elige **GitHub Actions**.
+
+## Datos que debe enviar el ESP32
+
+- `potenciometro`: 0 a 100 (necesario para el modo Manual real).
+- `voltaje_pp`: opcional. Si falta, se calcula `2 × √2 × voltaje` (senoidal ideal).
+
+Hay que guardar ambas columnas en D1 y devolverlas en `/api/ultima`.
+
+## Control físico
+
+El dashboard no envía órdenes al hardware. La lógica debe estar en el firmware:
+
+```cpp
+// Automático: pico -> foco 50 %, caída -> ventilador 50 %
+int foco = voltaje > 115 ? 50 : 0;
+int ventilador = voltaje < 105 ? 50 : 0;
+// Manual: ambos siguen el potenciómetro (ADC de 12 bits)
+if (manual) foco = ventilador = map(analogRead(34), 0, 4095, 0, 100);
+```
+
+Para regular cargas de corriente alterna se necesita un dimmer aislado adecuado (con detección de cruce por cero); no conectes la red eléctrica directamente al ESP32.

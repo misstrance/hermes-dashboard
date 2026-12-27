@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const DEFAULT_API = "https://jarvis-api.gmarquina292.workers.dev";
 const state = {
-  api: localStorage.getItem("jarvis_api") || DEFAULT_API,
+  api: localStorage.getItem("hermes_api") || localStorage.getItem("jarvis_api") || DEFAULT_API,
   range: "10m",
   timer: null,
   overview: null,
@@ -14,7 +14,8 @@ const titles = {
   historico: "Histórico de mediciones",
   onda: "Análisis de forma de onda",
   configuracion: "Configuración",
-  acerca: "Acerca de JARVIS"
+  acerca: "Acerca de HERMES",
+  scada: "Control SCADA"
 };
 let demoPoints = [];
 
@@ -70,17 +71,6 @@ function initCharts() {
   Chart.defaults.font.family = "Inter, Arial, sans-serif";
   state.overview = buildLine("overview-chart", demoPoints);
   state.history = buildLine("history-chart", demoPoints);
-  const waveCanvas = $("wave-chart");
-  if (waveCanvas) {
-    const wave = Array.from({ length: 201 }, (_, i) => ({ x: i / 10, y: 110 + 2.5 * Math.sin(i / 10 * Math.PI * 2 / 16.67) }));
-    state.wave = new Chart(waveCanvas, {
-      type: "line", data: { datasets: [{ label: "Vista ilustrativa (V)", data: wave, borderColor: "#12baf5", borderWidth: 2.5, pointRadius: 0, tension: .15 }] },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: {
-        x: { type: "linear", title: { display: true, text: "Tiempo (ms)", color: "#9db5cc" }, ticks: { color: "#9db5cc" }, grid: { color: "#173957" } },
-        y: { title: { display: true, text: "Voltaje (V)", color: "#12baf5" }, ticks: { color: "#9db5cc" }, grid: { color: "#173957" } }
-      } }
-    });
-  }
 }
 function setMetric(id, value, unit, digits) {
   const el = $(id);
@@ -148,6 +138,7 @@ function demoTick() {
   if (demoPoints.length > 300) demoPoints.shift();
   const p = demoPoints.at(-1);
   setMetrics({ voltage: p.voltage, current: p.current, pf: .98, power: p.voltage * p.current * .98, energy: .682, timestamp: t.toISOString() });
+  window.hermes.update({ voltage: p.voltage, current: p.current, frequency: 60 }, "demo");
   refreshCharts(demoPoints);
   $("clock").textContent = shortStamp(t);
 }
@@ -168,7 +159,9 @@ function normalize(row) {
     power: row.potencia,
     energy: row.energia,
     pf: row.factor_potencia,
-    frequency: row.frecuencia
+    frequency: row.frecuencia,
+    vpp: row.voltaje_pp,
+    pot: row.potenciometro
   };
 }
 async function liveTick() {
@@ -191,11 +184,13 @@ async function liveTick() {
     const recent = latest && (Date.now() - new Date(latest.timestamp).getTime() < 15000);
     $("esp-status").textContent = recent ? "Con datos" : (latest ? "Sin datos recientes" : "Esperando datos");
     $("esp-status").className = recent ? "green" : "state-demo";
+    window.hermes.update(recent ? latest : null, "real");
     $("demo-notice").hidden = true;
     $("footer-mode").textContent = "Datos consultados desde Cloudflare D1";
     $("settings-result").textContent = "Conexión correcta: API y base de datos responden.";
     $("clock").textContent = shortStamp(new Date());
   } catch (error) {
+    window.hermes.update(null, "real");
     $("connection-pill").textContent = "● ERROR DE CONEXIÓN";
     $("connection-pill").className = "pill demo";
     $("api-status").textContent = "Error";
@@ -222,7 +217,7 @@ document.querySelectorAll("[data-range]").forEach(b => b.addEventListener("click
 $("api-url").value = state.api;
 $("save-settings").addEventListener("click", () => {
   state.api = $("api-url").value.trim().replace(/\/$/, "");
-  localStorage.setItem("jarvis_api", state.api);
+  localStorage.setItem("hermes_api", state.api);
   $("settings-result").textContent = state.api ? "URL guardada. Verificando servidor y base de datos…" : "URL eliminada. La interfaz volverá al modo demostración.";
   clearInterval(state.timer);
   liveTick();
@@ -245,10 +240,6 @@ $("test-api").addEventListener("click", async () => {
     $("settings-result").textContent = "Prueba fallida: " + error.message;
   }
 });
-$("capture-button").addEventListener("click", () => {
-  alert("La captura de forma de onda todavía requiere instalar el circuito de adquisición aislado y el firmware específico en el ESP32. El PZEM-004T no entrega muestras instantáneas de la onda.");
-});
-
 makeDemo();
 initCharts();
 if (!state.api) demoTick();

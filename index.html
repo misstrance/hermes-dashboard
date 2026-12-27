@@ -4,18 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#061426">
-  <title>JARVIS | Monitoreo eléctrico</title>
+  <title>HERMES | Monitoreo eléctrico</title>
   <link rel="stylesheet" href="styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar">
-      <div class="brand"><span class="brand-mark">ϟ</span><span>JARVIS</span><small>v1.0</small></div>
+      <div class="brand"><span class="brand-mark">ϟ</span><span>HERMES</span><small>v1.1</small></div>
       <nav id="main-nav">
         <button class="nav-item active" data-page="inicio"><span>⌂</span>Inicio</button>
         <button class="nav-item" data-page="historico"><span>▥</span>Histórico</button>
         <button class="nav-item" data-page="onda"><span>∿</span>Forma de onda</button>
+        <button class="nav-item" data-page="scada"><span>▣</span>SCADA</button>
         <button class="nav-item" data-page="configuracion"><span>⚙</span>Configuración</button>
         <button class="nav-item" data-page="acerca"><span>ⓘ</span>Acerca de</button>
       </nav>
@@ -37,6 +38,7 @@
           <article class="metric-card"><div class="metric-head"><span>Factor de potencia</span><b class="green">◉</b></div><strong id="m-pf">0.98</strong><span class="metric-foot">Factor de potencia</span></article>
           <article class="metric-card"><div class="metric-head"><span>Potencia activa</span><b class="purple">ϟ</b></div><strong id="m-power">34.7 <small>W</small></strong><span class="metric-foot">Potencia consumida</span></article>
           <article class="metric-card"><div class="metric-head"><span>Energía</span><b class="teal">▰</b></div><strong id="m-energy">0.682 <small>kWh</small></strong><span class="metric-foot">Energía acumulada</span></article>
+          <article class="metric-card"><div class="metric-head"><span>Voltaje pico a pico</span><b class="cyan">⇕</b></div><strong id="m-vpp">—</strong><span class="metric-foot" id="vpp-store">Sin registros</span><button id="vpp-reset" class="text-button">Borrar registro</button></article>
         </div>
 
         <div class="content-grid">
@@ -48,7 +50,7 @@
           <aside class="panel status-panel">
             <div class="panel-title"><div><span class="panel-icon green">✓</span><div><h2>Estado del sistema</h2><p>Estado de conexión</p></div></div></div>
             <div class="status-row"><span>ESP32</span><b id="esp-status" class="state-demo">Demo</b></div>
-            <div class="status-row"><span>API JARVIS</span><b id="api-status" class="state-demo">Sin configurar</b></div>
+            <div class="status-row"><span>API HERMES</span><b id="api-status" class="state-demo">Sin configurar</b></div>
             <div class="status-row"><span>Última actualización</span><b id="last-update">--</b></div>
             <div class="status-row"><span>Intervalo esperado</span><b>2.8 s</b></div>
           </aside>
@@ -88,16 +90,46 @@
 
       <section class="page" id="page-onda">
         <div class="panel">
-          <div class="panel-title"><div><span class="panel-icon">∿</span><div><h2>Análisis de forma de onda</h2><p>Captura solicitada por el usuario</p></div></div><span class="pill warning">Bajo demanda</span></div>
-          <div class="wave-layout"><div class="chart-wrap wave"><canvas id="wave-chart"></canvas></div>
-            <div class="wave-data"><div><span>Vpp</span><b id="wave-vpp">-- V</b></div><div><span>Vrms</span><b id="wave-vrms">-- V</b></div><div><span>Irms</span><b id="wave-irms">-- A</b></div><div><span>Frecuencia</span><b id="wave-freq">-- Hz</b></div><button id="capture-button" class="primary-button">∿ Capturar señal</button><p class="helper">La captura real requiere un circuito de adquisición aislado y rápido; el PZEM-004T no entrega muestras instantáneas de la onda.</p></div>
+          <div class="panel-title"><div><span class="panel-icon">∿</span><div><h2>Forma de onda reconstruida</h2><p>Senoidal ideal calculada con el Vrms en tiempo real</p></div></div><span class="pill warning" id="wave-state">En vivo</span></div>
+          <div class="wave-layout"><div><canvas id="wave-canvas" aria-label="Onda de voltaje; mueve el cursor para medir"></canvas><p class="helper">Pasa el cursor o toca la gráfica para medir. Es una reconstrucción ideal: no muestra armónicos ni distorsión.</p></div>
+            <div class="wave-data"><div><span>Vpp</span><b id="wave-vpp">—</b></div><div><span>Vrms</span><b id="wave-vrms">—</b></div><div><span>Irms</span><b id="wave-irms">—</b></div><div><span>Frecuencia</span><b id="wave-freq">—</b></div><button id="capture-button" class="primary-button">Capturar señal</button><button id="download-button" class="secondary-button" disabled>Descargar captura</button></div>
           </div>
         </div>
       </section>
 
+      <section class="page" id="page-scada">
+        <div class="panel scada-bar">
+          <div class="range-buttons" role="group" aria-label="Modo de control"><button id="mode-auto">Automático</button><button id="mode-manual">Manual</button></div>
+          <div class="scada-v"><span>Voltaje RMS</span><b id="scada-v">—</b></div>
+          <span class="pill" id="scada-event">Sin datos</span>
+        </div>
+        <div class="device-grid">
+          <article class="panel device" id="dev-foco">
+            <div class="device-head"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle class="glow" cx="24" cy="19" r="17"/><path d="M17 30c-4-3-6-6-6-11a13 13 0 0 1 26 0c0 5-2 8-6 11v5H17zM18 40h12M21 44h6"/></svg><div><h2>Foco</h2><p>Se activa con un pico de voltaje</p></div><b id="foco-pct">0 %</b></div>
+            <div class="bar" id="foco-bar" role="progressbar" aria-label="Nivel del foco" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+            <p class="device-label" id="foco-label" aria-live="polite">Apagado</p>
+          </article>
+          <article class="panel device" id="dev-fan">
+            <div class="device-head"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><g class="blades"><path transform="rotate(0 24 24)" d="M24 22C17 16 18 6 25 7s6 10 1 15z"/><path transform="rotate(120 24 24)" d="M24 22C17 16 18 6 25 7s6 10 1 15z"/><path transform="rotate(240 24 24)" d="M24 22C17 16 18 6 25 7s6 10 1 15z"/></g><circle cx="24" cy="24" r="3"/></svg><div><h2>Ventilador</h2><p>Se activa con una caída de voltaje</p></div><b id="fan-pct">0 %</b></div>
+            <div class="bar" id="fan-bar" role="progressbar" aria-label="Nivel del ventilador" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+            <p class="device-label" id="fan-label" aria-live="polite">Apagado</p>
+          </article>
+        </div>
+        <div class="panel" id="auto-box">
+          <label>Pico si supera (V) <input type="number" id="limit-high" value="115"></label>
+          <label>Caída si baja de (V) <input type="number" id="limit-low" value="105"></label>
+          <div class="settings-actions"><button class="secondary-button" id="sim-high">Simular pico</button><button class="secondary-button" id="sim-low">Simular caída</button></div>
+        </div>
+        <div class="panel" id="manual-box" hidden>
+          <label>Potenciómetro <output id="pot-out">50 %</output><input type="range" id="pot" min="0" max="100" value="50"></label>
+          <p class="helper" id="pot-source">Simulado</p>
+        </div>
+        <p class="helper">Esta pantalla supervisa. El encendido físico del foco y del ventilador lo ejecuta el firmware del ESP32.</p>
+      </section>
+
       <section class="page" id="page-configuracion">
         <div class="panel settings-panel">
-          <div class="panel-title"><div><span class="panel-icon">⚙</span><div><h2>Configuración</h2><p>Conexión con el backend JARVIS</p></div></div></div>
+          <div class="panel-title"><div><span class="panel-icon">⚙</span><div><h2>Configuración</h2><p>Conexión con el backend HERMES</p></div></div></div>
           <label class="field-label" for="api-url">URL base de la API</label>
           <input id="api-url" type="url" placeholder="https://tu-worker.tudominio.workers.dev">
           <p class="helper">Introduce la dirección pública de tu Cloudflare Worker. No escribas contraseñas ni tokens secretos aquí.</p>
@@ -109,12 +141,13 @@
       </section>
 
       <section class="page" id="page-acerca">
-        <div class="panel about-panel"><div class="about-mark">ϟ</div><h2>JARVIS</h2><p class="about-sub">Sistema de monitoreo eléctrico inteligente</p><div class="about-grid"><div><span>Microcontrolador</span><b>ESP32</b></div><div><span>Medidor</span><b>PZEM-004T</b></div><div><span>Intervalo de lectura</span><b>2.8 segundos</b></div><div><span>Versión de interfaz</span><b>1.0.0</b></div></div><p class="helper">Proyecto de supervisión eléctrica. Los datos reales dependen de la instrumentación, la API y la conexión del dispositivo.</p></div>
+        <div class="panel about-panel"><div class="about-mark">ϟ</div><h2>HERMES</h2><p class="about-sub">Sistema de monitoreo eléctrico inteligente</p><div class="about-grid"><div><span>Microcontrolador</span><b>ESP32</b></div><div><span>Medidor</span><b>PZEM-004T</b></div><div><span>Intervalo de lectura</span><b>2.8 segundos</b></div><div><span>Versión de interfaz</span><b>1.1.0</b></div></div><p class="helper">Proyecto de supervisión eléctrica. Los datos reales dependen de la instrumentación, la API y la conexión del dispositivo.</p></div>
       </section>
 
-      <footer>JARVIS · Monitoreo eléctrico · <span id="footer-mode">Modo demostración</span></footer>
+      <footer>HERMES · Monitoreo eléctrico · <span id="footer-mode">Modo demostración</span></footer>
     </main>
   </div>
+  <script src="hermes.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
