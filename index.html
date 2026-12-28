@@ -121,6 +121,10 @@
             <div class="alarm" id="fan-alarm" role="alert" hidden><strong>¡Alerta de Subtensión! Caída de Voltaje detectada</strong><span></span></div>
           </article>
         </div>
+        <div class="device-grid">
+          <div class="panel advice" id="advice-foco" role="status" hidden>Es necesario ajustar el foco al 50 %</div>
+          <div class="panel advice" id="advice-fan" role="status" hidden>Es necesario ajustar el ventilador al 100 %</div>
+        </div>
         <div class="panel thresholds"><h2 class="scada-title">Umbrales de alarma</h2>
           <label>Umbral máximo (V) <input type="number" id="limit-high" value="115"></label>
           <label>Umbral mínimo (V) <input type="number" id="limit-low" value="105"></label>

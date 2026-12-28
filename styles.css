@@ -62,3 +62,6 @@
 #modal .range-buttons{margin-bottom:12px}#modal label{display:block;margin-bottom:12px}
 [hidden]{display:none!important}
 .mode-banner{margin:0;font-weight:700;font-size:14px;border-left:5px solid var(--cyan)}
+.advice{margin:0;font-weight:700;border:2px solid #ffd45c;color:#ffd45c}
+#advice-fan{grid-column:2}
+@media(max-width:720px){#advice-fan{grid-column:auto}}

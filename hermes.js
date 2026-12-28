@@ -143,19 +143,20 @@
       el(k + "-pct").textContent = p + " %";
       const origin = manual ? "Ajustado por el operador" : p ? "Activado por el sistema" : "En espera de " + (k === "foco" ? "un pico" : "una caída");
       el(k + "-label").textContent = `${pctText(p)} · ${origin}`;
-      el("dev-" + k).querySelector(".device-head p").textContent = manual ? "Control libre del operador (0 a 100 %)" : k === "foco" ? "Automático: 50 % ante un pico de voltaje" : "Automático: 100 % ante una caída de voltaje";
+      el("dev-" + k).querySelector(".device-head p").textContent = manual ? "Control manual de 0 a 100 %" : k === "foco" ? "50 % ante un pico" : "100 % ante una caída";
       input.value = p;
       input.disabled = !manual;
       input.style.setProperty("--p", p + "%");
     }
     el("dev-fan").style.setProperty("--speed", 70 / Math.max(1, out.fan) + "s");
     // Las alarmas dependen solo del voltaje medido, nunca del nivel de los equipos
-    const action = (k, goal, name) => !manual ? ` Acción automática: ${name} al ${goal} %.` : out[k] === goal ? ` Acción realizada por el operador: ${name} al ${goal} %.` : ` Acción recomendada al operador: ajustar el ${name} al ${goal} %.`;
-    el("mode-banner").textContent = manual
-      ? "MODO MANUAL: usted controla el foco y el ventilador. El sistema vigila el voltaje y solo avisa."
-      : "MODO AUTOMÁTICO: el sistema controla el foco y el ventilador según el voltaje medido. Controles bloqueados.";
-    alarm("foco", evento === "pico", v === null ? "" : `Medido ${v.toFixed(1)} V, umbral máximo ${high} V.${action("foco", 50, "foco")}`);
-    alarm("fan", evento === "caida", v === null ? "" : `Medido ${v.toFixed(1)} V, umbral mínimo ${low} V.${action("fan", 100, "ventilador")}`);
+    const action = (goal, name) => manual ? "" : ` ${name} al ${goal} % automáticamente.`;
+    el("mode-banner").textContent = manual ? "MANUAL: usted controla; el sistema avisa." : "AUTOMÁTICO: el sistema detecta y controla.";
+    // Aviso al operador: solo en Manual y mientras el nivel no sea el requerido
+    el("advice-foco").hidden = !(manual && evento === "pico" && out.foco !== 50);
+    el("advice-fan").hidden = !(manual && evento === "caida" && out.fan !== 100);
+    alarm("foco", evento === "pico", v === null ? "" : `Medido ${v.toFixed(1)} V, umbral máximo ${high} V.${action(50, "Foco")}`);
+    alarm("fan", evento === "caida", v === null ? "" : `Medido ${v.toFixed(1)} V, umbral mínimo ${low} V.${action(100, "Ventilador")}`);
 
     el("scada-v").textContent = show(v, "V");
     el("scada-event").textContent = v === null ? "Sin datos en tiempo real" : evento === "pico" ? "Pico de voltaje" : evento === "caida" ? "Caída de voltaje" : "Voltaje normal";
