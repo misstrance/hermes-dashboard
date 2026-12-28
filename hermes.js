@@ -82,11 +82,16 @@
     lines.forEach((s, i) => g.fillText(s, bx + 10, T + 22 + i * 16));
   }
 
-  // Componentes del diagrama: [id, nombre, x, y]
-  const NODES = [["red","Red eléctrica",820,150],["sw","Interruptor",630,150],["piloto","Piloto",535,55],["toma","Tomacorriente",440,150],["tc","TC",150,270],["pzem","PZEM-004T",150,420],["esp","ESP32",450,350],["potV","Pot Ventilador",340,500],["potF","Pot Foco",570,500],["fan","Ventilador",760,290],["foco","Foco",760,440]];
-  const WIRES = [["M755 150H695M565 150H505M535 85V150M375 150H150V240M150 300V390"],["M215 420H320V350H385"],["M515 320H650V290H695"],["M515 380H640V440H695"],["M340 470V440H420V395","potV"],["M570 470V440H480V395","potF"]];
-  el("diagram").innerHTML = WIRES.map(([d, id]) => `<path class="wire" ${id ? `id="w-${id}"` : ""} d="${d}"/>`).join("") +
-    NODES.map(([id, name, x, y]) => `<g class="node" id="n-${id}" data-c="${id}" tabindex="0" role="button" aria-label="${name}"><rect x="${x - 65}" y="${y - 30}" width="130" height="60" rx="10"/><text x="${x}" y="${y - 5}">${name}</text><text class="st" x="${x}" y="${y + 16}"></text></g>`).join("");
+  // Zonas interactivas sobre la imagen del PDF: [id, nombre, x, y, ancho, alto]
+  const NODES = [["red","Red eléctrica",1150,212,142,92],["sw","Interruptor",830,225,125,125],["piloto","Piloto",595,10,110,112],["toma","Tomacorriente",543,195,220,175],["tc","TC",185,402,222,112],["pzem","PZEM-004T",140,652,255,170],["esp","ESP32",578,462,150,315],["potV","Pot Ventilador",420,792,160,92],["potF","Pot Foco",788,792,98,92],["fan","Ventilador",1005,398,135,172],["foco","Foco",1014,660,112,162]];
+  // Parches blancos que ocultan cada potenciómetro y su cable en modo Automático
+  const MASKS = [[489,653,90,15],[489,653,15,142],[420,790,162,95],[728,653,124,15],[837,653,15,142],[786,790,100,95]];
+  const TAGS = { potV: [412,828,"end"], potF: [896,828,"start"], esp: [652,802,"middle"], foco: [1140,716,"start"], fan: [1154,466,"start"] };
+  el("diagram").innerHTML = '<image href="diagrama.png" width="1300" height="920"/>' +
+    '<rect fill="#fff" x="1145" y="435" width="150" height="135"/>' +
+    MASKS.map(([x, y, w, h]) => `<rect class="mask" fill="#fff" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join("") +
+    NODES.map(([id, name, x, y, w, h]) => `<g class="node" id="n-${id}" data-c="${id}" tabindex="0" role="button" aria-label="${name}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/></g>`).join("") +
+    Object.entries(TAGS).map(([id, [x, y, anchor]]) => `<text class="tag" id="w-${id}" x="${x}" y="${y}" text-anchor="${anchor}"></text>`).join("");
 
   const pctText = p => p === 0 ? "Apagado" : `Encendido al ${p} %`;
   const modeName = () => mode === "auto" ? "Automático" : "Manual";
@@ -158,18 +163,26 @@
   }
 
   function diagram() {
-    const v = volts(), power = v !== null && v > 0;
+    const v = volts(), manual = mode === "manual";
     for (const [id] of NODES) {
-      let text = power ? "Encendido" : "Sin lectura", on = power;
-      if (id === "esp") { on = v !== null; text = on ? "Encendido" : "Apagado"; }
-      if (id === "foco" || id === "fan") { on = out[id] > 0; text = pctText(out[id]); }
-      if (id === "potF" || id === "potV") { on = true; text = level[id === "potF" ? "foco" : "fan"] + " %"; }
+      let on = v !== null && v > 0;
+      if (id === "esp") on = v !== null;
+      if (id === "foco" || id === "fan") on = out[id] > 0;
+      if (id === "potF" || id === "potV") on = manual;
       const node = el("n-" + id);
       node.classList.toggle("on", on);
       node.classList.toggle("alert", (id === "foco" && !el("foco-alarm").hidden) || (id === "fan" && !el("fan-alarm").hidden) || (id === "esp" && evento !== null));
-      node.querySelector(".st").textContent = text;
     }
-    for (const id of ["potF", "potV"]) for (const part of ["n-", "w-"]) el(part + id).style.display = mode === "manual" ? "" : "none";
+    el("w-esp").textContent = v === null ? "Apagado" : "Encendido";
+    el("w-potF").textContent = manual ? level.foco + " %" : "";
+    el("w-potV").textContent = manual ? level.fan + " %" : "";
+    // En el texto lateral se usan líneas cortas para no salir del diagrama
+    for (const k of ["foco", "fan"]) {
+      const t = el("w-" + k), x = TAGS[k][0];
+      t.innerHTML = [out[k] ? "Encendido" : "Apagado", out[k] + " %", "Modo " + modeName()].map((line, i) => `<tspan x="${x}" dy="${i ? 30 : 0}">${line}</tspan>`).join("");
+    }
+    el("diagram").querySelectorAll(".mask").forEach(m => m.style.display = manual ? "none" : "");
+    for (const id of ["potF", "potV"]) el("n-" + id).style.display = manual ? "" : "none";
   }
 
   const key = id => id === "foco" || id === "potF" ? "foco" : id === "fan" || id === "potV" ? "fan" : null;
