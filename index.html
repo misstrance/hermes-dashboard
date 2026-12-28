@@ -112,18 +112,14 @@
             <div class="device-head"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle class="glow" cx="24" cy="19" r="17"/><path d="M17 30c-4-3-6-6-6-11a13 13 0 0 1 26 0c0 5-2 8-6 11v5H17zM18 40h12M21 44h6"/></svg><div><h2>Foco</h2><p>Se activa con un pico de voltaje</p></div><b id="foco-pct">0 %</b></div>
             <input type="range" class="level" id="foco-level" min="0" max="100" value="0" aria-label="Nivel del foco">
             <p class="device-label" id="foco-label" aria-live="polite">Apagado</p>
-            <div class="alarm" id="foco-alarm" role="alert" hidden><strong>¡Alerta de Sobretensión! Pico de Voltaje detectado</strong><span></span></div>
+            <div class="alarm" id="foco-alarm" role="alert" hidden><strong>¡Alerta de Sobretensión! Pico de Voltaje detectado</strong><span></span><div class="advice" id="advice-foco" role="status" hidden>Es necesario ajustar el foco al 50 %</div></div>
           </article>
           <article class="panel device" id="dev-fan">
             <div class="device-head"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><g class="blades"><path transform="rotate(0 24 24)" d="M24 22C17 16 18 6 25 7s6 10 1 15z"/><path transform="rotate(120 24 24)" d="M24 22C17 16 18 6 25 7s6 10 1 15z"/><path transform="rotate(240 24 24)" d="M24 22C17 16 18 6 25 7s6 10 1 15z"/></g><circle cx="24" cy="24" r="3"/></svg><div><h2>Ventilador</h2><p>Se activa con una caída de voltaje</p></div><b id="fan-pct">0 %</b></div>
             <input type="range" class="level" id="fan-level" min="0" max="100" value="0" aria-label="Nivel del ventilador">
             <p class="device-label" id="fan-label" aria-live="polite">Apagado</p>
-            <div class="alarm" id="fan-alarm" role="alert" hidden><strong>¡Alerta de Subtensión! Caída de Voltaje detectada</strong><span></span></div>
+            <div class="alarm" id="fan-alarm" role="alert" hidden><strong>¡Alerta de Subtensión! Caída de Voltaje detectada</strong><span></span><div class="advice" id="advice-fan" role="status" hidden>Es necesario ajustar el ventilador al 100 %</div></div>
           </article>
-        </div>
-        <div class="device-grid">
-          <div class="panel advice" id="advice-foco" role="status" hidden>Es necesario ajustar el foco al 50 %</div>
-          <div class="panel advice" id="advice-fan" role="status" hidden>Es necesario ajustar el ventilador al 100 %</div>
         </div>
         <div class="panel thresholds"><h2 class="scada-title">Umbrales de alarma</h2>
           <label>Umbral máximo (V) <input type="number" id="limit-high" value="115"></label>
