@@ -102,7 +102,7 @@
     const power = on && v > 0 ? "Encendido" : "Sin lectura";
     const alert = evento === "pico" ? "Alerta de sobretensión" : evento === "caida" ? "Alerta de subtensión" : on ? "Funcionando normal" : "Sin datos en tiempo real";
     const val = (x, u, d) => show(x ?? null, u, d);
-    const device = k => [["Estado", pctText(out[k])], ["Modo", modeName()], ["Condición", k === "foco" ? (out.foco && el("foco-alarm").hidden === false ? "Alerta de sobretensión" : "Funcionando normal") : (el("fan-alarm").hidden ? "Funcionando normal" : "Alerta de subtensión")]];
+    const device = k => [["Estado", pctText(out[k])], ["Modo", modeName()], ["Condición", k === "foco" ? (!el("foco-alarm").hidden ? "Alerta de sobretensión" : "Funcionando normal") : (el("fan-alarm").hidden ? "Funcionando normal" : "Alerta de subtensión")]];
     if (id === "foco" || id === "fan") return device(id);
     if (id === "potF" || id === "potV") return [["Nivel", level[id === "potF" ? "foco" : "fan"] + " %"], ["Lectura física", r[id] === null || r[id] === undefined ? "No disponible" : r[id] + " %"]];
     if (id === "pzem") return [["Voltaje", val(r.vrms, "V")], ["Corriente", val(r.irms, "A", 3)], ["Potencia", val(r.power, "W", 1)], ["Energía", val(r.energy, "kWh", 3)], ["Frecuencia", val(r.fr, "Hz")], ["Factor de potencia", val(r.pf, "")]];
@@ -141,15 +141,21 @@
       const p = out[k], input = el(k + "-level");
       el("dev-" + k).classList.toggle("on", p > 0);
       el(k + "-pct").textContent = p + " %";
-      el(k + "-label").textContent = pctText(p);
+      const origin = manual ? "Ajustado por el operador" : p ? "Activado por el sistema" : "En espera de " + (k === "foco" ? "un pico" : "una caída");
+      el(k + "-label").textContent = `${pctText(p)} · ${origin}`;
+      el("dev-" + k).querySelector(".device-head p").textContent = manual ? "Control libre del operador (0 a 100 %)" : k === "foco" ? "Automático: 50 % ante un pico de voltaje" : "Automático: 100 % ante una caída de voltaje";
       input.value = p;
       input.disabled = !manual;
       input.style.setProperty("--p", p + "%");
     }
     el("dev-fan").style.setProperty("--speed", 70 / Math.max(1, out.fan) + "s");
-    const real = v === null ? "" : ` Voltaje real: ${v.toFixed(1)} V.`;
-    alarm("foco", evento === "pico" || (manual && out.foco === 50), evento === "pico" ? real : "Activada por nivel manual (50 %)." + real);
-    alarm("fan", evento === "caida" || (manual && out.fan === 100), evento === "caida" ? real : "Activada por nivel manual (100 %)." + real);
+    // Las alarmas dependen solo del voltaje medido, nunca del nivel de los equipos
+    const action = (k, goal, name) => !manual ? ` Acción automática: ${name} al ${goal} %.` : out[k] === goal ? ` Acción realizada por el operador: ${name} al ${goal} %.` : ` Acción recomendada al operador: ajustar el ${name} al ${goal} %.`;
+    el("mode-banner").textContent = manual
+      ? "MODO MANUAL: usted controla el foco y el ventilador. El sistema vigila el voltaje y solo avisa."
+      : "MODO AUTOMÁTICO: el sistema controla el foco y el ventilador según el voltaje medido. Controles bloqueados.";
+    alarm("foco", evento === "pico", v === null ? "" : `Medido ${v.toFixed(1)} V, umbral máximo ${high} V.${action("foco", 50, "foco")}`);
+    alarm("fan", evento === "caida", v === null ? "" : `Medido ${v.toFixed(1)} V, umbral mínimo ${low} V.${action("fan", 100, "ventilador")}`);
 
     el("scada-v").textContent = show(v, "V");
     el("scada-event").textContent = v === null ? "Sin datos en tiempo real" : evento === "pico" ? "Pico de voltaje" : evento === "caida" ? "Caída de voltaje" : "Voltaje normal";
