@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#061426">
   <title>HERMES | Monitoreo eléctrico</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css?v=23">
+  <script src="chart.umd.js"></script>
+  <link rel="stylesheet" href="scada-compacto.css?v=23">
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar">
-      <div class="brand"><span class="brand-mark">ϟ</span><span>HERMES</span><small>v1.1</small></div>
+      <div class="brand"><span class="brand-mark">ϟ</span><span>HERMES</span><small>v2.3</small></div>
       <nav id="main-nav">
         <button class="nav-item active" data-page="inicio"><span>⌂</span>Inicio</button>
         <button class="nav-item" data-page="historico"><span>▥</span>Histórico</button>
@@ -20,25 +21,25 @@
         <button class="nav-item" data-page="configuracion"><span>⚙</span>Configuración</button>
         <button class="nav-item" data-page="acerca"><span>ⓘ</span>Acerca de</button>
       </nav>
-      <div class="sidebar-bottom"><span class="status-dot"></span> Interfaz preparada<br><small>ESP32 · PZEM-004T</small></div>
+      <div class="sidebar-bottom"><span class="status-dot"></span> HERMES 2<br><small>ESP32 · PZEM-004T</small></div>
     </aside>
 
     <main class="main">
       <header class="topbar">
         <div><div class="eyebrow">SISTEMA DE MONITOREO ELÉCTRICO</div><h1 id="page-title">Panel general</h1></div>
-        <div class="top-meta"><span id="connection-pill" class="pill demo">● DEMO</span><span id="clock">--:--:--</span></div>
+        <div class="top-meta"><span id="connection-pill" class="pill demo">SIN SESIÓN</span><span id="clock">--:--:--</span></div>
       </header>
 
-      <div class="notice" id="demo-notice"><strong>Modo demostración:</strong> los valores y las gráficas son simulados. Configura la URL de tu API para mostrar mediciones reales del ESP32.</div>
+      <div class="notice" id="notice" role="status">Conecta el Worker de HERMES 2 en Configuración. <button class="text-button" data-go="configuracion">Abrir conexión →</button></div>
 
       <section class="page active" id="page-inicio">
         <div class="metric-grid">
-          <article class="metric-card"><div class="metric-head"><span>Voltaje RMS</span><b class="cyan">ϟ</b></div><strong id="m-voltage">110.2 <small>V</small></strong><span class="metric-foot">Medición de tensión</span></article>
-          <article class="metric-card"><div class="metric-head"><span>Corriente RMS</span><b class="orange">∿</b></div><strong id="m-current">0.32 <small>A</small></strong><span class="metric-foot">Corriente de línea</span></article>
-          <article class="metric-card"><div class="metric-head"><span>Factor de potencia</span><b class="green">◉</b></div><strong id="m-pf">0.98</strong><span class="metric-foot">Factor de potencia</span></article>
-          <article class="metric-card"><div class="metric-head"><span>Potencia activa</span><b class="purple">ϟ</b></div><strong id="m-power">34.7 <small>W</small></strong><span class="metric-foot">Potencia consumida</span></article>
-          <article class="metric-card"><div class="metric-head"><span>Energía</span><b class="teal">▰</b></div><strong id="m-energy">0.682 <small>kWh</small></strong><span class="metric-foot">Energía acumulada</span></article>
-          <article class="metric-card"><div class="metric-head"><span>Voltaje pico a pico</span><b class="cyan">⇕</b></div><strong id="m-vpp">—</strong><span class="metric-foot" id="vpp-store">Sin registros</span><button id="vpp-reset" class="text-button">Borrar registro</button></article>
+          <article class="metric-card"><div class="metric-head"><span>Voltaje RMS</span><b class="cyan">ϟ</b></div><strong id="m-voltage">—</strong><span class="metric-foot">Medición de tensión</span></article>
+          <article class="metric-card"><div class="metric-head"><span>Corriente RMS</span><b class="orange">∿</b></div><strong id="m-current">—</strong><span class="metric-foot">Corriente de línea</span></article>
+          <article class="metric-card"><div class="metric-head"><span>Factor de potencia</span><b class="green">◉</b></div><strong id="m-pf">—</strong><span class="metric-foot">Factor de potencia</span></article>
+          <article class="metric-card"><div class="metric-head"><span>Potencia activa</span><b class="purple">ϟ</b></div><strong id="m-power">—</strong><span class="metric-foot">Potencia consumida</span></article>
+          <article class="metric-card"><div class="metric-head"><span>Energía</span><b class="teal">▰</b></div><strong id="m-energy">—</strong><span class="metric-foot">Energía acumulada</span></article>
+          <article class="metric-card"><div class="metric-head"><span>Vpp estimado</span><b class="cyan">⇕</b></div><strong id="m-vpp">—</strong><span class="metric-foot" id="vpp-store">Sin registros</span><button id="vpp-reset" class="text-button">Borrar extremos locales</button></article>
           <article class="metric-card"><div class="metric-head"><span>Voltaje pico</span><b class="cyan">▲</b></div><strong id="m-vpk">—</strong><span class="metric-foot">Amplitud de la senoidal ideal</span></article>
           <article class="metric-card"><div class="metric-head"><span>Frecuencia</span><b class="cyan">∿</b></div><strong id="m-freq">—</strong><span class="metric-foot">Frecuencia del sistema</span></article>
         </div>
@@ -51,26 +52,30 @@
           </article>
           <aside class="panel status-panel">
             <div class="panel-title"><div><span class="panel-icon green">✓</span><div><h2>Estado del sistema</h2><p>Estado de conexión</p></div></div></div>
-            <div class="status-row"><span>ESP32</span><b id="esp-status" class="state-demo">Demo</b></div>
-            <div class="status-row"><span>API HERMES</span><b id="api-status" class="state-demo">Sin configurar</b></div>
+            <div class="status-row"><span>ESP32</span><b id="esp-status" class="state-demo">—</b></div>
+            <div class="status-row"><span>API HERMES 2</span><b id="api-status" class="state-demo">Sin configurar</b></div>
             <div class="status-row"><span>Última actualización</span><b id="last-update">--</b></div>
             <div class="status-row"><span>Intervalo esperado</span><b>2.8 s</b></div>
           </aside>
         </div>
         <div class="stat-strip">
-          <div><span>Voltaje máximo</span><b id="max-voltage">111.2 V</b></div>
-          <div><span>Voltaje mínimo</span><b id="min-voltage">108.9 V</b></div>
-          <div><span>Promedio de voltaje</span><b id="avg-voltage">110.1 V</b></div>
-          <div><span>Promedio de corriente</span><b id="avg-current">0.32 A</b></div>
+          <div><span>Voltaje máximo</span><b id="max-voltage">—</b></div>
+          <div><span>Voltaje mínimo</span><b id="min-voltage">—</b></div>
+          <div><span>Promedio de voltaje</span><b id="avg-voltage">—</b></div>
+          <div><span>Promedio de corriente</span><b id="avg-current">—</b></div>
         </div>
       </section>
 
       <section class="page" id="page-historico">
         <div class="panel">
-          <div class="panel-title"><div><span class="panel-icon">▥</span><div><h2>Histórico de mediciones</h2><p>Marcas de tiempo y unidades eléctricas</p></div></div>
-            <div class="range-buttons">
-              <button data-range="5m">5 min</button><button class="selected" data-range="10m">10 min</button><button data-range="30m">30 min</button><button data-range="1h">1 hora</button><button data-range="24h">24 horas</button>
+          <div class="panel-title"><div><span class="panel-icon">▥</span><div><h2>Histórico de mediciones</h2><p><span id="hist-count">Sin lecturas</span> · hora local</p></div></div>
             </div>
+          <div id="cal">
+            <div class="range-buttons" id="cal-years"><b>Año</b><button data-year="2026">2026</button><button data-year="2027">2027</button></div>
+            <div class="range-buttons" id="cal-months" hidden></div>
+            <div id="cal-days" hidden></div>
+            <div class="range-buttons" id="cal-ranges" hidden><button data-range="5m">5 min</button><button data-range="10m">10 min</button><button data-range="30m">30 min</button><button data-range="1h">1 hora</button><button data-range="24h">24 horas</button></div>
+            <p class="helper" id="cal-msg">Selecciona un año.</p>
           </div>
           <div class="chart-wrap large"><canvas id="history-chart"></canvas></div>
           <div class="chart-legend"><span><i class="legend-dot cyan-bg"></i>Voltaje (V), eje izquierdo</span><span><i class="legend-dot orange-bg"></i>Corriente (A), eje derecho</span></div>
@@ -94,67 +99,105 @@
         <div class="panel">
           <div class="panel-title"><div><span class="panel-icon">∿</span><div><h2>Forma de onda reconstruida</h2><p>Senoidal ideal calculada con el Vrms en tiempo real</p></div></div><span class="pill warning" id="wave-state">En vivo</span></div>
           <div class="wave-layout"><div><canvas id="wave-canvas" aria-label="Onda de voltaje; mueve el cursor para medir"></canvas><p class="helper">Pasa el cursor o toca la gráfica para medir. Es una reconstrucción ideal: no muestra armónicos ni distorsión.</p></div>
-            <div class="wave-data"><div><span>Vpp</span><b id="wave-vpp">—</b></div><div><span>Vrms</span><b id="wave-vrms">—</b></div><div><span>Irms</span><b id="wave-irms">—</b></div><div><span>Frecuencia</span><b id="wave-freq">—</b></div><button id="capture-button" class="primary-button">Capturar señal</button><button id="download-button" class="secondary-button" disabled>Descargar captura</button></div>
+            <div class="wave-data"><div><span>Vpp</span><b id="wave-vpp">—</b></div><div><span>Vrms</span><b id="wave-vrms">—</b></div><div><span>Irms</span><b id="wave-irms">—</b></div><div><span>Frecuencia</span><b id="wave-freq">—</b></div><button id="capture-button" class="primary-button">Congelar vista</button><button id="download-button" class="secondary-button" disabled>Descargar captura</button></div>
           </div>
         </div>
       </section>
 
       <section class="page" id="page-scada">
         <div class="panel scada-bar">
-          <div class="range-buttons" role="group" aria-label="Modo de control"><button id="mode-auto">Automático</button><button id="mode-manual">Manual</button></div>
+          <div><span class="eyebrow">MODO CONFIRMADO</span><h2 id="actual">Sin enlace</h2></div>
           <div class="scada-v"><span>Voltaje RMS</span><b id="scada-v">—</b></div>
-          <span class="pill" id="scada-event">Sin datos</span>
+          <span class="pill warning" id="scada-event">Sin datos</span>
+          <button class="stop" id="stop" disabled>■ Parar salidas</button>
         </div>
-        <p class="panel mode-banner" id="mode-banner" aria-live="polite"></p>
-        <div class="panel"><h2 class="scada-title">Diagrama del sistema</h2><p class="helper">Haz clic en un componente para consultar su estado.</p><div class="diagram-scroll"><svg id="diagram" viewBox="0 0 1300 920" role="group" aria-label="Diagrama del sistema"></svg></div></div>
+        <div class="commands">
+          <div class="range-buttons modes"><button data-mode="auto">Automático</button><button data-mode="pots">Manual Placa</button><button data-mode="web">Manual · Panel</button></div>
+          <span id="ack" role="status">Sin órdenes</span>
+        </div>
+        <p id="mode-banner" class="mode-banner panel">Conecta tu equipo para empezar.</p>
+        <div id="alarms" class="panel alarm" role="alert" hidden></div>
         <div class="device-grid">
           <article class="panel device" id="dev-foco">
-            <div class="device-head"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle class="glow" cx="24" cy="19" r="17"/><path d="M17 30c-4-3-6-6-6-11a13 13 0 0 1 26 0c0 5-2 8-6 11v5H17zM18 40h12M21 44h6"/></svg><div><h2>Foco</h2><p>Se activa con un pico de voltaje</p></div><b id="foco-pct">0 %</b></div>
-            <input type="range" class="level" id="foco-level" min="0" max="100" value="0" aria-label="Nivel del foco">
-            <p class="device-label" id="foco-label" aria-live="polite">Apagado</p>
-            <div class="alarm" id="foco-alarm" role="alert" hidden><strong>¡Alerta de Sobretensión! Pico de Voltaje detectado</strong><span></span><div class="advice" id="advice-foco" role="status" hidden>Es necesario ajustar el foco al 50 %</div></div>
+            <div class="device-head"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle class="glow" cx="24" cy="19" r="17"/><path d="M17 30c-4-3-6-6-6-11a13 13 0 0 1 26 0c0 5-2 8-6 11v5H17zM18 40h12M21 44h6"/></svg><div><h2>Foco</h2><p>Incandescente · 120 V CA</p></div><b id="foco-pct">—</b></div>
+            <input disabled type="range" class="level" id="foco-level" min="0" max="100" value="0" aria-label="Nivel del foco">
+            <div class="detail" id="foco-io"></div><p class="device-label" id="foco-label" aria-live="polite">Esperando confirmación</p>
+            
           </article>
           <article class="panel device" id="dev-fan">
-            <div class="device-head"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><g class="blades"><path transform="rotate(0 24 24)" d="M24 22C17 16 18 6 25 7s6 10 1 15z"/><path transform="rotate(120 24 24)" d="M24 22C17 16 18 6 25 7s6 10 1 15z"/><path transform="rotate(240 24 24)" d="M24 22C17 16 18 6 25 7s6 10 1 15z"/></g><circle cx="24" cy="24" r="3"/></svg><div><h2>Ventilador</h2><p>Se activa con una caída de voltaje</p></div><b id="fan-pct">0 %</b></div>
-            <input type="range" class="level" id="fan-level" min="0" max="100" value="0" aria-label="Nivel del ventilador">
-            <p class="device-label" id="fan-label" aria-live="polite">Apagado</p>
-            <div class="alarm" id="fan-alarm" role="alert" hidden><strong>¡Alerta de Subtensión! Caída de Voltaje detectada</strong><span></span><div class="advice" id="advice-fan" role="status" hidden>Es necesario ajustar el ventilador al 100 %</div></div>
+            <div class="device-head"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><g class="blades"><path transform="rotate(0 24 24)" d="M24 22C17 16 18 6 25 7s6 10 1 15z"/><path transform="rotate(120 24 24)" d="M24 22C17 16 18 6 25 7s6 10 1 15z"/><path transform="rotate(240 24 24)" d="M24 22C17 16 18 6 25 7s6 10 1 15z"/></g><circle cx="24" cy="24" r="3"/></svg><div><h2>Ventilador</h2><p>Motor · 12 V CC</p></div><b id="fan-pct">—</b></div>
+            <input disabled type="range" class="level" id="fan-level" min="0" max="100" value="0" aria-label="Nivel del ventilador">
+            <div class="detail" id="fan-io"></div><p class="device-label" id="fan-label" aria-live="polite">Esperando confirmación</p>
+            
           </article>
         </div>
-        <div class="panel thresholds"><h2 class="scada-title">Umbrales de alarma</h2>
-          <label>Umbral máximo (V) <input type="number" id="limit-high" value="115"></label>
-          <label>Umbral mínimo (V) <input type="number" id="limit-low" value="105"></label>
-        </div>
-        <dialog id="modal" aria-labelledby="modal-title">
-          <h3 id="modal-title"></h3><dl id="modal-data"></dl>
-          <div class="range-buttons" id="modal-modes"><button data-mode="auto">Automático</button><button data-mode="manual">Manual</button></div>
-          <label id="modal-slider-box">Nivel <output id="modal-out"></output><input type="range" class="level" id="modal-level" min="0" max="100"></label>
-          <button class="secondary-button" id="modal-close">Cerrar</button>
-        </dialog>
-        <p class="helper">Los ajustes de esta pantalla no envían órdenes al hardware; el encendido físico lo ejecuta el ESP32.</p>
-      </section>
 
+        <div class="commands" id="web-box" hidden><strong id="draft"></strong><button id="discard" class="secondary-button">Descartar niveles</button><button id="apply" class="primary-button">Enviar niveles</button></div>
+        <form class="panel regulation" id="limits">
+          <div class="panel-title"><div><div><h2>Umbrales</h2><p>Los cambios se envían al pulsar Guardar. La placa conserva los ajustes.</p></div></div><button type="button" id="reset" class="text-button">Cargar valores iniciales</button></div>
+          <p id="placa-info" class="inner-box" hidden></p>
+          <div id="limits-alert" class="inner-box warn-box" role="alert" hidden></div>
+          <div class="params">
+            <div><strong>Ventilador</strong><label>Enciende ≤ (V)<input id="low" type="number" min="80" max="150" step="0.1" required value="108"></label><label>Apaga ≥ (V)<input id="returnFan" type="number" min="80" max="150" step="0.1" required value="110"></label><label>Velocidad (%)<input id="fan" type="number" min="0" max="100" required value="65"></label></div>
+            <div><strong>Foco</strong><label>Enciende > (V)<input id="high" type="number" min="80" max="150" step="0.1" required value="127"></label><label>Apaga ≤ (V)<input id="returnLight" type="number" min="80" max="150" step="0.1" required value="110"></label><label>Nivel (%)<input id="light" type="number" min="0" max="100" required value="50"></label></div>
+          </div>
+          <div class="commands"><span id="params-msg" role="status">0 % desactiva la salida correspondiente.</span><button class="primary-button" id="save" type="submit">Guardar en ESP32</button></div>
+        </form>
+        <p class="helper">Los porcentajes indican la consigna y la señal de salida. Para verificar giro o luz se necesitan sensores independientes. La parada remota depende de la red.</p>
+        <div class="panel"><h2 class="scada-title">Diagrama del sistema</h2><p class="helper">Haz clic en un componente para consultar su estado.</p><div class="diagram-scroll"><svg id="diagram" viewBox="0 0 1300 920" role="group" aria-label="Diagrama del sistema"></svg></div></div>
+
+        <dialog id="modal" aria-labelledby="modal-title"><h3 id="modal-title"></h3><dl id="modal-data"></dl><button class="secondary-button" id="modal-close">Cerrar</button></dialog>
+      </section>
       <section class="page" id="page-configuracion">
-        <div class="panel settings-panel">
-          <div class="panel-title"><div><span class="panel-icon">⚙</span><div><h2>Configuración</h2><p>Conexión con el backend HERMES</p></div></div></div>
-          <label class="field-label" for="api-url">URL base de la API</label>
-          <input id="api-url" type="url" placeholder="https://tu-worker.tudominio.workers.dev">
-          <p class="helper">Introduce la dirección pública de tu Cloudflare Worker. No escribas contraseñas ni tokens secretos aquí.</p>
-          <label class="field-label" for="refresh-rate">Frecuencia de consulta del dashboard</label>
-          <select id="refresh-rate"><option value="2800">2.8 segundos</option><option value="5000">5 segundos</option><option value="10000">10 segundos</option><option value="30000">30 segundos</option></select>
-          <div class="settings-actions"><button id="save-settings" class="primary-button">Guardar configuración</button><button id="test-api" class="secondary-button">Probar conexión</button></div>
-          <p id="settings-result" class="helper" aria-live="polite">La interfaz inicia en modo demostración hasta configurar una API compatible.</p>
+        <div class="bind-grid">
+        <form class="panel settings-panel" id="connect">
+          <div class="bind-head"><span class="bind-tag">01 · OPERADOR</span></div>
+          <h2 class="scada-title">Conectar el panel</h2>
+          <label class="field-label" for="api-url">URL del Worker con la base D1</label>
+          <input id="api-url" type="url" required readonly value="https://hermes-scada.gmarquina292.workers.dev">
+          <label class="field-label" for="key">Clave de operador · CONTROL_KEY</label>
+          <input id="key" type="password" autocomplete="off" required minlength="32" maxlength="96">
+          <p class="helper">Usa tu clave de operador habitual. Se conserva en memoria hasta cerrar sesión o recargar la página.</p>
+          <label class="field-label" for="refresh-rate">Intervalo de consulta del panel</label>
+          <select id="refresh-rate"><option value="2800">2,8 segundos</option><option value="5000" selected>5 segundos</option><option value="8000">8 segundos</option></select>
+          <div class="settings-actions"><button id="save-settings" class="primary-button">Conectar y verificar</button><button type="button" class="secondary-button" id="logout">Cerrar sesión</button></div>
+          <p id="settings-result" class="helper" role="status">El ESP32 envía cada 2,8 segundos cuando dispone de enlace.</p>
+        </form>
+        <article class="panel bind-card" aria-labelledby="pair-title">
+          <div class="bind-head"><span class="bind-tag">02 · DISPOSITIVO</span><span class="pill warning" id="bind-state">SIN SESIÓN</span></div>
+          <h2 id="pair-title" class="scada-title">Conexión directa del ESP32</h2>
+          <div id="usb-help">
+            <p class="helper">Autoriza la placa una sola vez. Después se conectará por WiFi al encenderse.</p>
+            <ol class="bind-steps">
+              <li>Conecta la placa por <b>USB</b> a esta computadora y cierra Arduino IDE.</li>
+              <li>Pulsa <b>Vincular por USB</b> y selecciona el puerto de tu ESP32 en el navegador.</li>
+              <li>Espera a que aparezca <b>Vinculado</b>. El panel enviará la autorización automáticamente.</li>
+            </ol>
+          </div>
+          <div id="usb-live" hidden>
+            <div class="metric-card" style="margin-top:20px">
+              <div class="metric-head"><span>Última lectura del ESP32</span><b class="green">●</b></div>
+              <strong id="usb-voltage">—</strong><span class="metric-foot">Voltaje RMS · WiFi</span>
+            </div>
+          </div>
+          <div class="settings-actions">
+            <button type="button" class="primary-button" id="new-pair" disabled>Vincular por USB</button>
+            <button type="button" class="secondary-button" id="cancel-usb" hidden>Cancelar</button>
+          </div>
+          <p class="helper" id="pair-feedback" role="status">Inicia sesión para continuar.</p>
+        </article>
         </div>
       </section>
-
       <section class="page" id="page-acerca">
-        <div class="panel about-panel"><div class="about-mark">ϟ</div><h2>HERMES</h2><p class="about-sub">Sistema de monitoreo eléctrico inteligente</p><div class="about-grid"><div><span>Microcontrolador</span><b>ESP32</b></div><div><span>Medidor</span><b>PZEM-004T</b></div><div><span>Intervalo de lectura</span><b>2.8 segundos</b></div><div><span>Versión de interfaz</span><b>1.1.0</b></div></div><p class="helper">Proyecto de supervisión eléctrica. Los datos reales dependen de la instrumentación, la API y la conexión del dispositivo.</p></div>
+        <div class="panel about-panel"><div class="about-mark">ϟ</div><h2>HERMES</h2><p class="about-sub">Sistema de monitoreo eléctrico inteligente</p><div class="about-grid"><div><span>Microcontrolador</span><b>ESP32</b></div><div><span>Medidor</span><b>PZEM-004T</b></div><div><span>Intervalo de lectura</span><b>2.8 segundos</b></div><div><span>Versión de interfaz</span><b>2.3.0</b></div></div><p class="helper">Proyecto de supervisión eléctrica. Los datos reales dependen de la instrumentación, la API y la conexión del dispositivo.</p></div>
       </section>
 
-      <footer>HERMES · Monitoreo eléctrico · <span id="footer-mode">Modo demostración</span></footer>
+      <footer>HERMES · Monitoreo eléctrico · <span id="footer-mode">Sin sesión</span></footer>
     </main>
   </div>
-  <script src="hermes.js"></script>
-  <script src="app.js"></script>
+  <script src="hermes.js?v=23"></script>
+  <script src="app.js?v=23"></script>
+  <script src="control.js?v=23"></script>
+  <script src="scada-compacto.js?v=23"></script>
 </body>
 </html>

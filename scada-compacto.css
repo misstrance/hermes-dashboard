@@ -1,0 +1,188 @@
+/* HERMES 2.3 | Solo SCADA. No aplica estilos a las demás páginas. */
+#page-scada .scada-legacy-hidden { display: none !important; }
+#page-scada.active.scada-compact {
+  display: grid !important;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 8px;
+  height: var(--scada-h, 680px);
+  min-height: 460px;
+  margin: 0;
+  box-sizing: border-box;
+}
+#page-scada.scada-compact > * { min-width: 0; margin: 0; box-sizing: border-box; }
+#page-scada.scada-compact > .scada-bar {
+  min-height: 0; padding: 10px 16px; gap: 10px;
+}
+#page-scada.scada-compact .scada-bar h2 { margin: 2px 0 0; font-size: clamp(19px, 1.6vw, 26px); line-height: 1.15; }
+#page-scada.scada-compact .scada-v b { font-size: clamp(20px, 1.7vw, 29px); line-height: 1.15; }
+#page-scada.scada-compact .scada-bar .stop { padding: 9px 14px; white-space: nowrap; }
+#page-scada.scada-compact > .commands { gap: 8px; min-height: 0; flex-wrap: wrap; }
+#page-scada.scada-compact .modes { gap: 6px; flex-wrap: wrap; }
+#page-scada.scada-compact .modes button { padding: 7px 11px; }
+#page-scada.scada-compact #ack { font-size: 12px; }
+#page-scada .scada-diagram-card {
+  min-height: 0; padding: 4px; position: relative; display: flex; flex-direction: column;
+  overflow: hidden; isolation: isolate; background: #fff; border-radius: 10px;
+}
+#page-scada .scada-diagram-card .diagram-scroll {
+  position: relative; display: grid; place-items: center; width: 100%; max-width: none; height: 100%;
+  flex: 1 1 0; min-height: 0; overflow: hidden; background: #fff;
+}
+#page-scada .scada-diagram-card #diagram {
+  display: block; width: 100% !important; height: 100% !important; min-width: 0 !important;
+  min-height: 0 !important; max-width: 100%; max-height: 100%; background: #fff;
+}
+#page-scada #diagram .node { cursor: pointer; }
+#page-scada #diagram .node > rect { fill: transparent; stroke: transparent; stroke-width: 3; }
+#page-scada #diagram .node.on > rect { stroke: #16985e; }
+#page-scada #diagram .node:hover > rect, #page-scada #diagram .node:focus-visible > rect,
+#page-scada #diagram .node.scada-selected > rect { stroke: #08a6d6; stroke-width: 4; fill: #00a9d80a; }
+#page-scada #diagram .tag { pointer-events: none; }
+#page-scada.scada-compact #limits { padding: 10px 14px; }
+#page-scada.scada-compact #limits .panel-title { margin: 0 0 5px; gap: 6px; }
+#page-scada.scada-compact #limits h2 { margin: 0; font-size: 15px; line-height: 1.2; }
+#page-scada.scada-compact #limits .panel-title p { display: none; }
+#page-scada.scada-compact #limits .params { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+#page-scada.scada-compact #limits .params > div { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px 8px; margin: 0; padding: 0; }
+#page-scada.scada-compact #limits .params strong { grid-column: 1/-1; color: #42c4ee; font-size: 12px; }
+#page-scada.scada-compact #limits label { min-width: 0; margin: 0; font-size: 11px; line-height: 1.25; }
+#page-scada.scada-compact #limits input { box-sizing: border-box; display: block; width: 100%; min-width: 0; height: 29px; margin-top: 3px; padding: 4px 7px; font-size: 13px; }
+#page-scada.scada-compact #limits .commands { display: flex; align-items: center; gap: 6px; justify-content: space-between; margin: 7px 0 0; padding: 6px 0 0; min-height: 0; }
+#page-scada.scada-compact #params-msg { font-size: 11px; line-height: 1.25; }
+#page-scada.scada-compact #limits #save { padding: 7px 11px; font-size: 12px; white-space: nowrap; }
+#page-scada.scada-compact #reset { font-size: 11px; white-space: nowrap; }
+main:has(#page-scada.active.scada-compact) > footer { display: none; }
+#page-scada .scada-popover[hidden] { display: none !important; }
+#page-scada .scada-popover {
+  position: absolute; z-index: 5; width: min(292px, calc(100% - 12px)); max-height: calc(100% - 12px);
+  overflow: auto; box-sizing: border-box; border: 1px solid #376785; border-radius: 10px;
+  background: #10243a; color: #e7f4ff; box-shadow: 0 8px 28px #03111c60; padding: 11px;
+  font: 13px/1.35 system-ui, sans-serif;
+}
+#page-scada .scada-popover header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #29465c; }
+#page-scada .scada-popover h3 { color: #edf8ff; font-size: 15px; margin: 0; }
+#page-scada .scada-popover button { border: 1px solid #315572; border-radius: 7px; padding: 6px 9px; background: #17344d; color: #e7f4ff; cursor: pointer; font: inherit; }
+#page-scada .scada-popover button:disabled { opacity: .46; cursor: not-allowed; }
+#page-scada .scada-popover button.selected, #page-scada .scada-popover button.scada-send { background: #067fae; border-color: #20b8e4; color: white; }
+#page-scada .scada-popover .scada-close { font-size: 17px; line-height: 1; min-width: 27px; height: 27px; padding: 3px; }
+#page-scada .scada-popover .scada-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; }
+#page-scada .scada-popover .scada-row span:first-child { color: #aac4d9; }
+#page-scada .scada-popover .scada-row strong { text-align: right; white-space: nowrap; }
+#page-scada .scada-popover .scada-state { border-radius: 20px; padding: 3px 8px; background: #314354; color: #e5f1fa; font-size: 11px; }
+#page-scada .scada-popover .scada-state.live { color: #7bf2ad; background: #174a36; }
+#page-scada .scada-popover .scada-state.warn { color: #ffd285; background: #4b3824; }
+#page-scada .scada-popover .scada-note { color: #a8bdd0; font-size: 10px; line-height: 1.3; margin: 5px 0 0; }
+#page-scada .scada-popover .scada-modes, #page-scada .scada-popover .scada-actions { display: flex; gap: 5px; margin: 7px 0 0; }
+#page-scada .scada-popover .scada-modes button, #page-scada .scada-popover .scada-actions button { flex: 1; font-size: 12px; }
+#page-scada .scada-popover input[type=range] { display: block; width: 100%; min-width: 0; accent-color: #18b8e9; margin: 6px 0; height: 20px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+#page-scada .scada-popover input:disabled { cursor: not-allowed; opacity: .5; }
+#page-scada .scada-popover .scada-status { color: #f8ce8c; font-size: 11px; margin: 6px 0 0; overflow-wrap: anywhere; }
+@media (max-width: 850px) {
+  #page-scada.active.scada-compact { height: auto; min-height: 0; grid-template-rows: auto auto auto auto; }
+  #page-scada .scada-diagram-card { height: clamp(330px, 54vh, 520px); }
+  #page-scada.scada-compact #limits .params { grid-template-columns: 1fr; gap: 9px; }
+  #page-scada.scada-compact > .scada-bar { flex-wrap: wrap; }
+}
+@media (max-height: 620px) and (min-width: 851px) {
+  #page-scada.active.scada-compact { min-height: 460px; }
+}
+
+#page-scada .scada-manual-time { font-size: 11px; color: #ffd17d; }
+#page-scada .scada-manual-time[hidden] { display: none !important; }
+
+/* HERMES 2.3 · Mímico vectorial técnico. Los dibujos están separados de las áreas clicables. */
+#page-scada .scada-diagram-card { background:#f3f7fa; }
+#page-scada .scada-diagram-card .diagram-scroll { background:#f3f7fa; }
+#page-scada .scada-diagram-card #diagram.hermes-mimic-vector { background:#f3f7fa; }
+.hermes-mimic-vector {
+  user-select:none; --hv-fan-period:1s; --hv-bulb-intensity:0;
+}
+.hermes-mimic-vector .mimic-component, .hermes-mimic-vector .mimic-wires,
+.hermes-mimic-vector .mimic-wire-label { pointer-events:none; }
+.hermes-mimic-vector .mimic-label {
+  font-family:Inter,"Segoe UI",Arial,sans-serif; font-size:17px; font-weight:650; fill:#233449;
+  text-anchor:middle; letter-spacing:.05px;
+}
+.hermes-mimic-vector .mimic-value {
+  font-family:Inter,"Segoe UI",Arial,sans-serif; font-size:14px; font-weight:650; fill:#64748b;
+  text-anchor:middle; font-variant-numeric:tabular-nums;
+}
+.hermes-mimic-vector .mimic-pot-label { font-size:15px; }
+.hermes-mimic-vector .mimic-wire-label {
+  font-family:Inter,"Segoe UI",Arial,sans-serif; font-size:12px; fill:#62758a; text-anchor:middle; font-weight:600;
+}
+#page-scada #diagram.hermes-mimic-vector .mimic-hit > .mimic-hitbox {
+  fill:transparent; stroke:transparent; stroke-width:2; vector-effect:non-scaling-stroke;
+}
+#page-scada #diagram.hermes-mimic-vector .mimic-hit:hover > .mimic-hitbox,
+#page-scada #diagram.hermes-mimic-vector .mimic-hit:focus-visible > .mimic-hitbox,
+#page-scada #diagram.hermes-mimic-vector .mimic-hit.scada-selected > .mimic-hitbox {
+  fill:#0ea5e907; stroke:#0a9ac9; stroke-width:2;
+}
+#page-scada #diagram.hermes-mimic-vector .mimic-hit:focus {outline:none;}
+.hermes-mimic-vector .hv-ac-wire, .hermes-mimic-vector .hv-data-wire,
+.hermes-mimic-vector .hv-pilot-wire {opacity:.48;}
+.hermes-mimic-vector.hv-sensor-live .hv-ac-wire,
+.hermes-mimic-vector.hv-sensor-live .hv-pilot-wire,
+.hermes-mimic-vector.hv-linked .hv-data-wire {opacity:1;}
+.hermes-mimic-vector .hv-live-pulse {opacity:0; stroke-dasharray:9 19;}
+.hermes-mimic-vector.hv-sensor-live .hv-live-pulse {
+  opacity:1; animation:hv-flow 1.2s linear infinite;
+}
+@keyframes hv-flow {to{stroke-dashoffset:-56;}}
+.hermes-mimic-vector .hv-pilot-halo, .hermes-mimic-vector .hv-bulb-halo {opacity:0; transition:opacity .2s;}
+.hermes-mimic-vector.hv-sensor-live .hv-pilot-halo {opacity:1;}
+.hermes-mimic-vector.hv-sensor-live .hv-pilot-lens {fill:url(#hv-pilot-on);}
+.hermes-mimic-vector.hv-sensor-live .hv-pzem-led {fill:#48df89;}
+.hermes-mimic-vector.hv-linked .hv-esp-led {fill:#32b9ef;}
+.hermes-mimic-vector.hv-linked #w-esp {fill:#148653;}
+.hermes-mimic-vector .hv-fan-wire, .hermes-mimic-vector .hv-lamp-wire {opacity:.54;}
+.hermes-mimic-vector.hv-fan-on .hv-fan-wire, .hermes-mimic-vector.hv-lamp-on .hv-lamp-wire {opacity:1;}
+.hermes-mimic-vector .hv-rotor {transform-box:fill-box;transform-origin:center;}
+.hermes-mimic-vector.hv-fan-on .hv-rotor {animation:hv-spin var(--hv-fan-period) linear infinite;}
+@keyframes hv-spin {to{transform:rotate(360deg);}}
+.hermes-mimic-vector.hv-fan-on .hv-fan-border {stroke:#159ac8;stroke-width:3;}
+.hermes-mimic-vector.hv-fan-on #w-fan {fill:#087eab;}
+.hermes-mimic-vector.hv-lamp-on .hv-bulb-glass {fill:#fff1ad;}
+.hermes-mimic-vector.hv-lamp-on .hv-filament {stroke:#dd8b22;}
+.hermes-mimic-vector.hv-lamp-on .hv-bulb-halo {opacity:var(--hv-bulb-intensity);}
+.hermes-mimic-vector.hv-lamp-on #w-foco {fill:#b16c0e;}
+.hermes-mimic-vector .hv-pot-wire {opacity:.25;}
+.hermes-mimic-vector.hv-pots-local .hv-pot-wire {opacity:1;}
+.hermes-mimic-vector #art-potV, .hermes-mimic-vector #art-potF {opacity:.78;}
+.hermes-mimic-vector.hv-pots-local #art-potV, .hermes-mimic-vector.hv-pots-local #art-potF {opacity:1;}
+@media(prefers-reduced-motion:reduce){
+ .hermes-mimic-vector .hv-rotor,.hermes-mimic-vector .hv-live-pulse {animation:none!important;}
+}
+
+/* Fichas HMI claras, pequeñas y ancladas junto a los componentes. */
+#page-scada .scada-popover {
+  background:#fdfefe; color:#28394c; border:1px solid #b9cbd7;
+  box-shadow:0 10px 28px #172a4033; border-radius:11px;
+}
+#page-scada .scada-popover header {border-bottom:1px solid #dce5ed;}
+#page-scada .scada-popover h3 {color:#243449;}
+#page-scada .scada-popover .scada-close {background:#dc565a;color:white;border:0;border-radius:50%;}
+#page-scada .scada-popover button {background:#f4f7fa;color:#40556a;border-color:#c8d5e0;}
+#page-scada .scada-popover button.selected, #page-scada .scada-popover button.scada-send {background:#0b9cc9;border-color:#078bb5;color:#fff;}
+#page-scada .scada-popover .scada-row span:first-child {color:#52677a;}
+#page-scada .scada-popover .scada-row strong {color:#203448;}
+#page-scada .scada-popover .scada-state {background:#e3eaf0;color:#516577;}
+#page-scada .scada-popover .scada-state.live {background:#d5f3df;color:#167945;}
+#page-scada .scada-popover .scada-state.warn {background:#fff0cf;color:#965b07;}
+#page-scada .scada-popover .scada-note {color:#677b8e;}
+#page-scada .scada-popover .scada-status {color:#805b1e;}
+
+/* v2.3 */
+#page-scada.active.scada-compact { display:flex!important; flex-direction:column; height:auto; }
+#page-scada .scada-diagram-card { flex:none; height:clamp(420px,62vh,640px); }
+#page-scada .hv-auto :is(#art-potV,#art-potF,#n-potV,#n-potF,.hv-pot-wire) { display:none; }
+#page-scada .scada-bar .stop.power-on { background:#12804a; border-color:#27df88; color:#fff; }
+.inner-box { margin:8px 0; padding:9px 12px; border:1px solid #376785; border-radius:8px; font-size:13px; }
+.warn-box { border-color:#ff9d24; color:#ffc97a; }
+.inner-box[hidden], .alarm[hidden], #cal [hidden] { display:none!important; }
+#cal .range-buttons { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; width:auto; align-items:center; }
+#cal button:disabled { opacity:.35; cursor:not-allowed; }
+#cal-days { display:grid; grid-template-columns:repeat(7,minmax(0,42px)); gap:4px; text-align:center; margin:8px 0; }
+#cal-days button { padding:7px 0; background:#0d2541; color:#eaf5ff; border:1px solid #164b78; border-radius:6px; cursor:pointer; }
+#cal-days button.selected { background:#067fae; }

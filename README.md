@@ -1,61 +1,80 @@
-# HERMES Dashboard v1.1
+# JARVIS Dashboard (versión inicial)
 
-Interfaz web de monitoreo eléctrico para ESP32 + PZEM-004T.
+Interfaz web adaptable para monitoreo eléctrico ESP32 + PZEM-004T.
 
-## Publicación
+## Qué incluye
+- Inicio con tarjetas de voltaje, corriente, factor de potencia, potencia y energía.
+- Histórico con curvas de voltaje y corriente, doble eje y rangos de tiempo.
+- Sección de forma de onda con botón de captura bajo demanda.
+- Configuración de URL de API.
+- Secciones Acerca de y navegación adaptable a móvil.
+- Modo demostración claramente identificado.
 
-Sube `index.html`, `styles.css`, `app.js`, `hermes.js` y `README.md` a la raíz de tu repositorio GitHub y activa GitHub Pages desde `Settings > Pages`.
+## Importante
+Esta versión es la **interfaz inicial**. Sin una API conectada, muestra datos simulados. No representa mediciones reales ni captura una onda real. La captura requiere hardware de adquisición aislado y un backend que implemente el endpoint correspondiente.
 
-## Conexión con Cloudflare
+## Contrato esperado de la API
+Configura la URL base en Configuración. El frontend consulta:
 
-La interfaz viene configurada para consultar la API pública:
-
-`https://jarvis-api.gmarquina292.workers.dev`
-
-La API debe exponer estas rutas:
-
-- `GET /api/health`
-- `GET /api/ultima`
-- `GET /api/mediciones?limit=5000&desde=<fecha ISO>`
-
-La interfaz no incluye ni necesita la clave secreta de escritura. La clave `API_KEY` debe permanecer únicamente en Cloudflare y en el firmware del ESP32.
-
-## Campos esperados
-
-La API devuelve los nombres de columnas de D1: `fecha_hora`, `voltaje`, `corriente`, `potencia`, `energia`, `factor_potencia`, `frecuencia`.
-
-## Importante sobre la forma de onda
-
-El PZEM-004T entrega magnitudes eléctricas calculadas, pero no proporciona una serie de muestras instantáneas para reconstruir la forma de onda. La captura real requiere un circuito de adquisición aislado y un firmware de muestreo específico. La gráfica ilustrativa no debe interpretarse como una medición real.
-
-## Novedades de la v1.1
-
-Voltaje pico a pico, onda senoidal ideal con cursor y captura, y pestaña SCADA.
-
-## Publicación automática
-
-`.github/workflows/deploy.yml` publica en GitHub Pages con cada push a `main`. En `Settings > Pages > Source` elige **GitHub Actions**.
-
-## Datos que debe enviar el ESP32
-
-- `pot_foco` y `pot_ventilador`: 0 a 100 (modo Manual).
-- `voltaje_pp`: opcional. Si falta, se calcula `2 × √2 × voltaje` (senoidal ideal).
-
-Hay que guardar esas columnas en D1 y devolverlas en `/api/ultima`.
-
-## Control físico
-
-El dashboard no envía órdenes al hardware. La lógica debe estar en el firmware:
-
-```cpp
-// Automático: pico -> foco 50 %, caída -> ventilador 100 %
-int foco = voltaje > 115 ? 50 : 0;
-int ventilador = voltaje < 105 ? 100 : 0;
-// Manual: un potenciómetro por equipo (ADC de 12 bits; ajusta los pines)
-if (manual) {
-  foco = map(analogRead(34), 0, 4095, 0, 100);
-  ventilador = map(analogRead(35), 0, 4095, 0, 100);
+### GET `/api/latest`
+```json
+{
+  "voltage": 110.23,
+  "current": 0.28,
+  "power": 31.06,
+  "energy": 0.682,
+  "pf": 0.98,
+  "frequency": 60,
+  "timestamp": "2026-12-27T12:00:00.000Z"
 }
 ```
 
-Para regular cargas de corriente alterna se necesita un dimmer aislado adecuado (con detección de cruce por cero); no conectes la red eléctrica directamente al ESP32.
+### GET `/api/history?range=10m`
+```json
+{
+  "items": [
+    {
+      "timestamp": "2026-12-27T12:00:00.000Z",
+      "voltage": 110.23,
+      "current": 0.28
+    }
+  ]
+}
+```
+
+Los valores de `range` son `5m`, `10m`, `30m`, `1h` y `24h`.
+
+### POST `/api/wave/capture`
+Solicitud inicial:
+```json
+{"device":"esp32-main"}
+```
+Este endpoint es un marcador de integración: debe ser implementado en el backend y conectado al sistema de adquisición rápida.
+
+La API debe habilitar CORS para el dominio GitHub Pages donde se publique el sitio. No se deben colocar claves privadas, contraseñas ni tokens de administración en los archivos frontend.
+
+## Publicar en GitHub Pages
+1. Crea o inicia sesión en https://github.com
+2. Pulsa **New repository**.
+3. Pon como nombre `jarvis-dashboard`.
+4. Selecciona **Public** y crea el repositorio.
+5. En el repositorio pulsa **Add file → Upload files**.
+6. Sube `index.html`, `styles.css`, `app.js` y `README.md` (los archivos, no solamente el ZIP).
+7. Pulsa **Commit changes**.
+8. Ve a **Settings → Pages**.
+9. En **Build and deployment**, selecciona **Deploy from a branch**.
+10. Elige la rama `main` y la carpeta `/ (root)`. Pulsa **Save**.
+11. Espera a que GitHub publique el sitio. La dirección será:
+   `https://TU-USUARIO.github.io/jarvis-dashboard/`
+
+## Conectar la API
+1. Abre el sitio publicado.
+2. Entra en **Configuración**.
+3. Pega la URL pública de tu API.
+4. Pulsa **Guardar configuración** y **Probar conexión**.
+
+Para datos reales, la API debe cumplir el contrato anterior y permitir solicitudes CORS desde el dominio del dashboard.
+
+## SCADA funcional v2.3
+Abrir index.html. La simulación actualiza las cargas, indicadores, potencia y energía. El modo automático simulado enciende el ventilador cuando la potencia calculada con el estado previo alcanza el umbral (180 W nominales ventilador, 60 W foco); ajustar el umbral según el ensayo. En modo real no se inventan estados ni mediciones: la API debe devolver datos.
+POST /api/control con JSON parcial: master, fan, lamp, auto (booleanos), fanSpeed, lampLevel (0-100), threshold (W). Respuesta: {"ok":true,"state":{"master":true,"fan":true,"lamp":true,"auto":false,"fanSpeed":50,"lampLevel":45,"threshold":150}}. GET /api/latest debe incluir voltage, current, power, energy, frequency, pf y timestamp. La API debe implementar CORS si se sirve desde otro origen. No incluye firmware ESP32 ni backend físico; no se ha probado con hardware. El interruptor dibujado no sustituye protección eléctrica ni seccionamiento físico.
